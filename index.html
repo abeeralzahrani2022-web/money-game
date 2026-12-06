@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رحلة المرح في عالم النقود</title>
+<style>
+:root{--bg:#fff7e6;--card:#ffffff;--ink:#2b2350;--pri:#7c4dff;--ok:#2e9e5b;--warn:#f5a623;--line:#e6dcff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1838;--card:#2a2350;--ink:#fff7e6;--line:#4a3f86}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Tajawal","Segoe UI",Tahoma,sans-serif;text-align:center;padding:12px;min-height:100vh}
+h1{font-size:1.7rem;margin:6px 0 2px}
+.sub{margin:0 0 10px;opacity:.85}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.tab,.btn{font:inherit;font-size:1.1rem;font-weight:700;border:3px solid var(--pri);background:var(--card);color:var(--ink);border-radius:18px;padding:12px 16px;cursor:pointer;min-height:56px}
+.tab.on,.btn.main{background:var(--pri);color:#fff}
+.panel{max-width:760px;margin:10px auto;background:var(--card);border:3px solid var(--line);border-radius:24px;padding:16px}
+.hint{font-size:1.2rem;font-weight:700;margin:4px 0 12px}
+.grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.opt{background:transparent;border:4px solid var(--line);border-radius:20px;padding:10px;cursor:pointer;min-width:110px;min-height:90px;font:inherit;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.opt:active{transform:scale(.95)}
+.opt.good{border-color:var(--ok);background:#d9f7e4;color:#12432a}
+.opt.bad{border-color:var(--warn);animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.num{font-size:2.4rem;font-weight:800}
+.coin{width:90px;height:90px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;color:#3b2f00;border:6px solid #b8860b;background:radial-gradient(circle at 30% 30%,#fff3b0,#e8b923 70%);box-shadow:inset 0 0 0 3px #fff6;line-height:1}
+.coin.s{background:radial-gradient(circle at 30% 30%,#fff,#b9c0c9 70%);border-color:#7f8893;color:#262b33}
+.coin b{font-size:2rem}.coin small{font-size:.85rem}
+.note{width:150px;height:84px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;border:4px solid #fff9;box-shadow:0 2px 0 #0003;line-height:1.1}
+.note b{font-size:2rem}.note small{font-size:.9rem}
+.big .coin{width:150px;height:150px}.big .coin b{font-size:3.2rem}
+.big .note{width:240px;height:134px}.big .note b{font-size:3.4rem}
+.stars{position:sticky;top:0;background:var(--card);border:3px solid var(--warn);border-radius:999px;display:inline-block;padding:6px 18px;font-size:1.2rem;font-weight:800;margin:6px 0}
+.item{font-size:4.5rem;line-height:1}
+.price{display:inline-block;background:var(--pri);color:#fff;border-radius:14px;padding:6px 16px;font-size:1.6rem;font-weight:800;margin:6px}
+.tray{min-height:80px;border:4px dashed var(--line);border-radius:18px;margin:10px 0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.msg{min-height:2rem;font-size:1.4rem;font-weight:800;margin-top:10px}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.conf{position:absolute;top:-30px;font-size:2rem;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<h1>💰 رحلة المرح في عالم النقود</h1>
+<p class="sub">نتعلّم • نستمع • نلعب • ننجح</p>
+<button class="btn" onclick="openSet()">⚙️ الصوت</button>
+<div class="tabs" id="tabs"></div>
+<div class="stars">🏆 نجومك: <span id="st">0</span> ⭐</div>
+<div class="panel" id="main"></div>
+<div id="fx"></div>
+
+<script>
+// ---------- بيانات النقود ----------
+const M={
+ 1:{t:'coin',cls:'s',name:'ريال واحد'},
+ 2:{t:'coin',cls:'',name:'ريالان'},
+ 5:{t:'note',c:'#7b4fa6',name:'خمسة ريالات'},
+ 10:{t:'note',c:'#c0392b',name:'عشرة ريالات'},
+ 50:{t:'note',c:'#1f8a70',name:'خمسون ريالًا'},
+ 100:{t:'note',c:'#d9822b',name:'مئة ريال'}
+};
+const ITEMS=[['🍎','تفاحة'],['🥛','حليب'],['🍪','بسكويت'],['🍞','خبز'],['🧃','عصير'],['🍫','شوكولاتة'],['🍌','موز'],['✏️','قلم']];
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+function money(v){const m=M[v];
+ return m.t==='coin'?`<div class="coin ${m.cls}"><b>${v}</b><small>ريال</small></div>`
+ :`<div class="note" style="background:${m.c}"><b>${v}</b><small>ريال</small></div>`}
+
+// ---------- الصوت ----------
+let AC;function ac(){return AC||(AC=new (window.AudioContext||window.webkitAudioContext)())}
+function tone(f,d,t=0,type='sine',v=.2){try{const c=ac(),o=c.createOscillator(),g=c.createGain();
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime+t);
+ g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+d);o.connect(g);g.connect(c.destination);
+ o.start(c.currentTime+t);o.stop(c.currentTime+t+d)}catch(e){}}
+const sndOk=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,i*.12,'triangle'));
+const sndNo=()=>{tone(300,.25,0,'sine',.15);tone(250,.3,.2,'sine',.15)};
+const sndTap=()=>tone(700,.1,0,'triangle',.15);
+const sndWin=()=>[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,.3,i*.13,'triangle'));
+let REC={},SET={voice:'',rate:.8},curAudio,mr,chunks=[],recIdx=-1;
+try{REC=JSON.parse(localStorage.getItem('rec')||'{}');SET=Object.assign(SET,JSON.parse(localStorage.getItem('set')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('rec',JSON.stringify(REC));localStorage.setItem('set',JSON.stringify(SET))}catch(e){}}
+function arVoices(){try{return speechSynthesis.getVoices().filter(x=>x.lang&&x.lang.toLowerCase().startsWith('ar'))}catch(e){return[]}}
+function score(v){const n=v.name.toLowerCase();return(/natural|neural|online/.test(n)?3:0)+(/google/.test(n)?2:0)+(v.localService?0:1)}
+function bestVoice(){const a=arVoices();if(SET.voice){const f=a.find(v=>v.name===SET.voice);if(f)return f}return a.sort((p,q)=>score(q)-score(p))[0]}
+function say(t){
+ try{speechSynthesis.cancel()}catch(e){}
+ if(curAudio)curAudio.pause();
+ if(REC[t]){curAudio=new Audio(REC[t]);curAudio.play().catch(()=>{});return}
+ try{const u=new SpeechSynthesisUtterance(t);u.lang='ar-SA';u.rate=SET.rate;const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+
+// ---------- إعدادات الصوت ----------
+const LINES=[...Object.values(M).map(m=>m.name),'أحسنت!','ممتاز!','رائع جدًا!','برافو عليك!','يا بطل!','حاول مرة ثانية'];
+function openSet(){
+ sndTap();const vs=arVoices();
+ $('#main').innerHTML=`<div class="hint">⚙️ إعدادات الصوت</div>
+ <p><b>الصوت الآلي:</b></p>
+ ${vs.length?`<select id="vs" class="btn" onchange="SET.voice=this.value;save()">${vs.map(v=>`<option value="${v.name}" ${bestVoice()&&bestVoice().name===v.name?'selected':''}>${v.name}</option>`).join('')}</select>`:'<p>ما وجدت صوتًا عربيًا في هذا الجهاز. جرّبي متصفح Chrome أو Edge، أو سجّلي صوتك بالأسفل.</p>'}
+ <p><b>سرعة الكلام:</b> <select class="btn" onchange="SET.rate=+this.value;save()">${[[.6,'بطيء جدًا'],[.8,'بطيء'],[1,'عادي']].map(([r,n])=>`<option value="${r}" ${SET.rate==r?'selected':''}>${n}</option>`).join('')}</select>
+ <button class="btn" onclick="say('أحسنت! هذا هو الصوت')">🔊 جرّب</button></p>
+ <hr>
+ <p><b>🎙️ سجّلي صوتك (يحل محل الصوت الآلي):</b></p>
+ <div style="text-align:right">${LINES.map((l,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><span style="flex:1;font-weight:700">${REC[l]?'✅':'⬜'} ${l}</span>
+ <button class="btn ${recIdx===i?'main':''}" onclick="recToggle(${i})">${recIdx===i?'⏹ إيقاف':'⏺ سجّل'}</button>
+ ${REC[l]?`<button class="btn" onclick="say(LINES[${i}])">▶</button><button class="btn" onclick="delRec(${i})">🗑</button>`:''}</div>`).join('')}</div>
+ <div class="msg" id="rmsg" style="font-size:1rem"></div>
+ <p><button class="btn main" onclick="go(cur)">✔ رجوع للّعب</button></p>`}
+async function recToggle(i){
+ if(recIdx===i){mr.stop();return}
+ if(recIdx>=0)return;
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+  mr=new MediaRecorder(s);chunks=[];recIdx=i;
+  mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const r=new FileReader();
+   r.onload=()=>{REC[LINES[i]]=r.result;recIdx=-1;save();openSet()};r.readAsDataURL(new Blob(chunks,{type:mr.mimeType}))};
+  mr.start();openSet();
+ }catch(e){recIdx=-1;const m=$('#rmsg');if(m)m.textContent='ما قدرت أفتح المايك. اسمحي للمتصفح باستخدام الميكروفون.'}}
+function delRec(i){delete REC[LINES[i]];save();openSet()}
+
+// ---------- التعزيز ----------
+let stars=0;
+const PRAISE=['أحسنت!','ممتاز!','رائع جدًا!','برافو عليك!','يا بطل!'];
+function confetti(n=24){const fx=$('#fx');for(let i=0;i<n;i++){const s=document.createElement('span');
+ s.className='conf';s.textContent=rnd(['⭐','🌟','🎉','💰','✨']);s.style.left=Math.random()*100+'%';
+ s.style.animationDelay=Math.random()*.5+'s';fx.appendChild(s);setTimeout(()=>s.remove(),2400)}}
+function win(extra){stars++;$('#st').textContent=stars;const big=stars%5===0;
+ big?sndWin():sndOk();confetti(big?50:20);const p=rnd(PRAISE);
+ $('#msg')&&($('#msg').textContent='⭐ '+p+' ⭐');say(REC[p]?p:p+(extra?' '+extra:''));
+ if(big)setTimeout(()=>say('خمس نجوم جديدة! أنت بطل النقود'),1500)}
+function lose(){sndNo();$('#msg')&&($('#msg').textContent='💛 حاول مرة ثانية');say('حاول مرة ثانية')}
+
+// ---------- التبويبات ----------
+const TABS=[['learn','📚 تعلّم النقود'],['match','🧩 كم قيمتها؟'],['pick','🎯 اختر النقود'],['pay','🛒 ادفع في المتجر']];
+let cur='learn';
+function tabs(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab ${k===cur?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}
+function go(k){cur=k;tabs();sndTap();({learn,match,pick,pay})[k]()}
+
+// ---------- 1) تعلّم ----------
+function learn(sel){
+ const v=sel||1;
+ $('#main').innerHTML=`<div class="hint">اضغط على النقود لتسمع اسمها 💜</div>
+ <div class="big grid" style="margin:10px 0">${money(v)}</div>
+ <div class="num" style="font-size:2rem">${M[v].name}</div>
+ <p><button class="btn main" onclick="say('${M[v].name}')">🔊 اسمع</button></p>
+ <div class="grid">${Object.keys(M).map(k=>`<button class="opt ${k==v?'good':''}" onclick="pickL(${k})">${money(+k)}</button>`).join('')}</div>`;
+ say(M[v].name)}
+function pickL(k){sndTap();learn(k)}
+
+// ---------- 2) كم قيمتها؟ ----------
+function match(){
+ const keys=Object.keys(M).map(Number),v=rnd(keys);
+ const opts=shuf([v,...shuf(keys.filter(k=>k!==v)).slice(0,2)]);
+ $('#main').innerHTML=`<div class="hint">كم قيمة هذه النقود؟ 🤔</div>
+ <div class="big grid" style="margin:10px 0">${money(v)}</div>
+ <div class="grid">${opts.map(o=>`<button class="opt" data-v="${o}"><span class="num">${o}</span></button>`).join('')}</div>
+ <div class="msg" id="msg"></div>`;
+ say('كم قيمة هذه النقود؟');
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(+b.dataset.v===v){b.classList.add('good');win(M[v].name);setTimeout(match,2600)}
+  else{b.classList.add('bad');lose()}})}
+
+// ---------- 3) اختر النقود ----------
+function pick(){
+ const p=rnd([1,2,5,10]),it=rnd(ITEMS),keys=[1,2,5,10,50,100];
+ const opts=shuf([p,...shuf(keys.filter(k=>k!==p)).slice(0,2)]);
+ $('#main').innerHTML=`<div class="hint">اختر النقود المناسبة لسعر ${it[1]}</div>
+ <div class="item">${it[0]}</div><div class="price">${M[p].name}</div>
+ <div class="grid" style="margin-top:12px">${opts.map(o=>`<button class="opt" data-v="${o}">${money(o)}</button>`).join('')}</div>
+ <div class="msg" id="msg"></div>`;
+ say('سعر '+it[1]+' '+M[p].name+'. اختر النقود المناسبة');
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(+b.dataset.v===p){b.classList.add('good');win();setTimeout(pick,2400)}
+  else{b.classList.add('bad');lose()}})}
+
+// ---------- 4) ادفع ----------
+let paid=0,price=0,done=false;
+function pay(){
+ price=rnd([3,4,6,7,8,12]);paid=0;done=false;const it=rnd(ITEMS);
+ $('#main').innerHTML=`<div class="hint">ادفع ثمن ${it[1]} بالضبط 🛒</div>
+ <div class="item">${it[0]}</div><div class="price">${price} ريال</div>
+ <div class="tray" id="tray"></div>
+ <div class="num" id="tot">0</div>
+ <div class="grid" style="margin-top:8px">${[1,2,5,10].map(k=>`<button class="opt" onclick="add(${k})">${money(k)}</button>`).join('')}</div>
+ <p><button class="btn" onclick="pay()">🔄 ابدأ من جديد</button></p>
+ <div class="msg" id="msg"></div>`;
+ say('ادفع '+price+' ريال. اضغط على النقود')}
+function add(k){
+ if(done)return;sndTap();paid+=k;
+ $('#tray').insertAdjacentHTML('beforeend',money(k));$('#tot').textContent=paid;
+ if(paid===price){done=true;win('دفعت '+price+' ريال');setTimeout(pay,3000)}
+ else if(paid>price){done=true;lose();setTimeout(()=>{say('ادفع أقل');pay()},2200)}
+ else say(String(paid))}
+
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+tabs();learn();
+</script>
+</body>
+</html>
